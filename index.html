@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Keuangan Harian</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dashboard {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+        .box {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            flex: 1;
+            margin: 5px;
+            font-size: 18px;
+        }
+            table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    font-size: 12px; /* Ukuran font diperkecil */
+}
+
+th, td {
+    border: 1px solid black;
+    padding: 6px; /* Padding dikurangi agar tabel lebih rapat */
+    text-align: center;
+}
+        .form-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        input, select {
+            width: 95%;
+            padding: 8px;
+            margin-top: 5px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .btn-settings {
+            background-color: #44e64c;
+            color: white;
+        }
+         .btn-tittle {
+            background-color: #28a745;
+            color: white;
+        }
+        .btn-add {
+            background-color: #28a745;
+            color: white;
+        }
+        .btn-clear {
+            background-color: #dc3545;
+            color: white;
+        }
+        .btn-save {
+            background-color: #007bff;
+            color: white;
+        }
+         .btn-update {
+            background-color: #030183;
+            color: white;
+        }
+@media screen and (max-width: 768px) {
+    .container {
+        max-width: 100%;
+        padding: 15px;
+    }
+    .dashboard {
+        flex-direction: column;
+        align-items: center;
+    }
+    .box {
+        width: 100%;
+        margin-bottom: 10px;
+    }
+    .form-container {
+        flex-direction: column;
+    }
+    .button-group {
+        flex-direction: column;
+    }
+    button {
+        width: 100%;
+    }
+    table {
+        font-size: 10px;
+    }
+    th, td {
+        padding: 5px;
+    }
+}
+
+.tagline {
+            text-align: center;
+            font-size: 14px;
+            color: rgb(3, 3, 3);
+            font-style: italic;
+        }
+h2 {
+            text-align: center;
+            color: rgb(3, 3, 3);
+        }
+.btn-delete {
+    background-color: #ff9800; 
+    color: white;
+}
+.icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.icon-btn i {
+    color: #007bff;
+    margin-right: 5px;
+}
+
+.icon-btn.delete i {
+    color: #dc3545;
+}
+
+    </style>
+</head>
+<body onload="loadData()">
+    <button class="btn-settings" onclick="toggleSettings(event)">
+    <i class="fas fa-cogs"></i>
+</button>
+    <div class="settings-form" id="settingsForm">
+    <label for="customTitle">Judul Laporan:</label>
+    <input type="text" id="customTitle" placeholder="Masukkan judul baru">
+    <button class="btn-tittle" onclick="saveTitle()">Simpan Judul</button>
+</div>
+    <div class="container">
+        <h2 id="laporanTitle"style="text-align: center;">LAPORAN KEUANGAN HARIAN</h2>
+<p class="tagline">Mengelola keuangan Anda dengan lebih baik !</p>
+        <div class="dashboard">
+            <div class="box">Pemasukan: Rp <span id="totalPemasukan">0</span></div>
+            <div class="box">Pengeluaran: Rp <span id="totalPengeluaran">0</span></div>
+            <div class="box">Saldo Akhir: Rp <span id="saldoAkhir">0</span></div>
+        </div>
+        
+        <h3 style="text-align: center;">~Tambah Transaksi~</h3>
+        <div class="form-container">
+            <div class="form-group">
+                <label for="tanggal">Tanggal:</label>
+                <input type="date" id="tanggal">
+            </div>
+            <div class="form-group">
+                <label for="keterangan">Keterangan:</label>
+                <input type="text" id="keterangan" placeholder="Masukkan keterangan transaksi">
+            </div>
+            <div class="form-group">
+                <label for="tipe">Tipe Transaksi:</label>
+                <select id="tipe">
+                    <option value="pemasukan">Pemasukan</option>
+                    <option value="pengeluaran">Pengeluaran</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="jumlah">Jumlah (Rp):</label>
+                <input type="number" id="jumlah" placeholder="0">
+            </div>
+        </div>
+        <div class="button-group">
+            <button class="btn-add" onclick="tambahTransaksi()">Tambah Transaksi</button>
+            <button class="btn-save" onclick="simpanPDF()">Simpan PDF</button>
+            <button class="btn-update" onclick="updateTransaksi()">Update Transaksi</button>
+            <button class="btn-clear" onclick="clearData()">Hapus Semua Data</button>
+
+        </div>
+      
+         
+        <h3 style="text-align: center;">~Data Transaksi~</h3>
+       
+        <div class="form-group">
+    <label for="searchDate"><strong>Cari berdasarkan tanggal:</strong></label>
+    <input type="date" id="searchDate" oninput="filterData()">
+</div>
+          <table id="laporanTable">
+    <thead>
+        <tr>
+            <th>Tanggal</th>
+            <th>Keterangan</th>
+            <th>Pemasukan (Rp)</th>
+            <th>Pengeluaran (Rp)</th>
+            <th>Saldo (Rp)</th>
+            <th>Aksi</th> <!-- Tambahkan kolom ini -->
+        </tr>
+    </thead>
+    <tbody id="data-keuangan"></tbody>
+</table>
+
+    </div>
+    
+    <script>
+// Fungsi untuk menampilkan atau menyembunyikan form pengaturan
+function toggleSettings(event) {
+    event.stopPropagation();  // Mencegah klik ini mempengaruhi event di luar form
+
+    let settingsForm = document.getElementById("settingsForm");
+    settingsForm.style.display = settingsForm.style.display === "flex" ? "none" : "flex";
+}
+// Fungsi untuk menyimpan judul dan menyembunyikan form pengaturan setelah disimpan
+function saveTitle() {
+    let newTitle = document.getElementById("customTitle").value;
+    if (newTitle) {
+        localStorage.setItem("customTitle", newTitle);
+        document.getElementById("laporanTitle").innerText = newTitle;
+        document.getElementById("settingsForm").style.display = "none";  // Menyembunyikan form setelah disimpan
+    }
+}
+// Fungsi untuk memuat judul dari localStorage jika ada
+function loadData() {
+    let savedTitle = localStorage.getItem("customTitle");
+    if (savedTitle) {
+        document.getElementById("laporanTitle").innerText = savedTitle;
+    }
+    // Fungsi lainnya untuk memuat data yang diperlukan
+}
+
+// Menyembunyikan form pengaturan jika pengguna mengklik di luar form
+document.addEventListener("click", function(event) {
+    let settingsForm = document.getElementById("settingsForm");
+    let settingsButton = document.querySelector(".btn-settings");
+
+    // Cek apakah klik terjadi di luar form pengaturan dan tombol pengaturan
+    if (!settingsForm.contains(event.target) && !settingsButton.contains(event.target)) {
+        settingsForm.style.display = "none";  // Menyembunyikan form jika klik di luar area
+    }
+});
+
+
+ function formatDate(dateStr) {
+            let parts = dateStr.split("-");
+            return `${parts[2]},${parts[1]},${parts[0]}`;
+        }
+        
+        function updateDate() {
+            let today = new Date().toISOString().split("T")[0];
+            document.getElementById("tanggal").value = today;
+        }
+        function tambahTransaksi() {
+    let tanggal = document.getElementById("tanggal").value;
+    let keterangan = document.getElementById("keterangan").value;
+    let tipe = document.getElementById("tipe").value;
+    let jumlah = parseFloat(document.getElementById("jumlah").value) || 0;
+    
+    if (!tanggal || !keterangan || jumlah <= 0) {
+        alert("Harap isi semua kolom dengan benar");
+        return;
+    }
+    
+    // Ambil data yang sudah ada di localStorage
+    let data = JSON.parse(localStorage.getItem("keuangan")) || [];
+    
+    // Tambahkan transaksi baru ke data
+    data.push({ tanggal, keterangan, tipe, jumlah });
+    
+    // Simpan data kembali ke localStorage
+    localStorage.setItem("keuangan", JSON.stringify(data));
+    alert("Transaksi berhasil ditambahkan!");
+
+    // Update data di halaman tanpa melakukan reload
+    loadData();
+
+    // Reset keterangan, tipe, dan jumlah, tapi biarkan tanggal tetap ada
+    document.getElementById("keterangan").value = "";
+    document.getElementById("tipe").value = "pengeluaran";
+    document.getElementById("jumlah").value = "";
+}
+
+
+       function loadData() {
+    let data = JSON.parse(localStorage.getItem("keuangan")) || [];
+    // Urutkan data berdasarkan tanggal (dari yang paling awal)
+    data.sort((a, b) => new Date(a.tanggal) - new Date(b.tanggal));
+
+    let saldoAkhir = 0;
+    let pemasukan = 0;
+    let pengeluaran = 0;
+    let tableBody = "";
+
+    data.forEach((item, index) => {
+        let pemasukanVal = item.tipe === "pemasukan" ? item.jumlah : 0;
+        let pengeluaranVal = item.tipe === "pengeluaran" ? item.jumlah : 0;
+        saldoAkhir += pemasukanVal - pengeluaranVal;
+        pemasukan += pemasukanVal;
+        pengeluaran += pengeluaranVal;
+
+        tableBody += `
+            <tr>
+                <td>${item.tanggal}</td>
+                <td>${item.keterangan}</td>
+                <td>${pemasukanVal.toLocaleString()}</td>
+                <td>${pengeluaranVal.toLocaleString()}</td>
+                <td>${saldoAkhir.toLocaleString()}</td>
+                <td>
+                    <button onclick="editTransaksi(${index})" class="icon-btn">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button onclick="hapusTransaksi(${index})" class="icon-btn delete">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            </tr>`;
+    });
+
+    document.getElementById("data-keuangan").innerHTML = tableBody;
+    document.getElementById("saldoAkhir").textContent = saldoAkhir.toLocaleString();
+    document.getElementById("totalPemasukan").textContent = pemasukan.toLocaleString();
+    document.getElementById("totalPengeluaran").textContent = pengeluaran.toLocaleString();
+}
+
+        
+        function clearData() {
+            if (confirm("Apakah Anda yakin ingin menghapus semua data?")) {
+                localStorage.removeItem("keuangan");
+                loadData();
+            }
+        }
+
+
+  
+function filterData() {
+    let searchDate = document.getElementById("searchDate").value;
+    let data = JSON.parse(localStorage.getItem("keuangan")) || [];
+    let saldoAkhir = 0;
+    let pemasukan = 0;
+    let pengeluaran = 0;
+    let tableBody = "";
+
+    data.forEach((item, index) => {
+        if (searchDate === "" || item.tanggal === searchDate) {
+            let pemasukanVal = item.tipe === "pemasukan" ? item.jumlah : 0;
+            let pengeluaranVal = item.tipe === "pengeluaran" ? item.jumlah : 0;
+            saldoAkhir += pemasukanVal - pengeluaranVal;
+            pemasukan += pemasukanVal;
+            pengeluaran += pengeluaranVal;
+
+            tableBody += `
+                <tr>
+                    <td>${item.tanggal}</td>
+                    <td>${item.keterangan}</td>
+                    <td>${pemasukanVal.toLocaleString()}</td>
+                    <td>${pengeluaranVal.toLocaleString()}</td>
+                    <td>${saldoAkhir.toLocaleString()}</td>
+                    <td>
+                        <button onclick="editTransaksi(${index})" class="icon-btn">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="hapusTransaksi(${index})" class="icon-btn delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>`;
+        }
+    });
+
+    document.getElementById("data-keuangan").innerHTML = tableBody;
+}
+
+  function simpanPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    let table = document.getElementById("data-keuangan");
+    let rows = table.rows;
+    let rowCount = rows.length;
+
+    if (rowCount === 0) {
+        alert("Tidak ada data untuk disimpan!");
+        return;
+    }
+
+    // Ambil judul dari halaman dan pastikan untuk menambahkan bulan dan tahun
+    let title = document.getElementById("laporanTitle").innerText;
+    
+    // Dapatkan tanggal dari data terakhir untuk bulan dan tahun
+    let lastDate = rows[rowCount - 1].cells[0].innerText;
+    let lastDateParts = lastDate.split("-");
+    let monthNumber = lastDateParts[1];  // Bulan (angka)
+    let year = lastDateParts[0];   // Tahun
+
+    // Array nama bulan dalam Bahasa Indonesia
+    const months = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+
+    // Ubah bulan angka menjadi bulan dalam teks
+    let monthName = months[parseInt(monthNumber) - 1];
+
+    // Gabungkan judul dengan bulan dan tahun
+    let fullTitle = `${title} - ${monthName} ${year}`;
+
+    doc.setFontSize(16);
+    doc.text(fullTitle, doc.internal.pageSize.width / 2, 10, { align: "center" });
+
+    // Ambil data transaksi dari localStorage
+    let data = JSON.parse(localStorage.getItem("keuangan")) || [];
+
+    // Urutkan data berdasarkan tanggal (dari yang paling awal)
+    data.sort((a, b) => new Date(a.tanggal) - new Date(b.tanggal));
+
+    // Simpan tabel transaksi
+    let transaksiData = [];
+    let saldoKumulatif = 0; // Variabel untuk menghitung saldo kumulatif
+
+    // Tambahkan data transaksi ke dalam tabel
+    for (let i = 0; i < data.length; i++) {
+        let rowData = [];
+        rowData.push(data[i].tanggal);
+        rowData.push(data[i].keterangan);
+        
+        // Pemasukan dan Pengeluaran
+        rowData.push(data[i].tipe === "pemasukan" ? data[i].jumlah.toLocaleString() : "");
+        rowData.push(data[i].tipe === "pengeluaran" ? data[i].jumlah.toLocaleString() : "");
+
+        // Hitung saldo kumulatif
+        if (data[i].tipe === "pemasukan") {
+            saldoKumulatif += data[i].jumlah;
+        } else if (data[i].tipe === "pengeluaran") {
+            saldoKumulatif -= data[i].jumlah;
+        }
+
+        // Masukkan saldo kumulatif dalam tabel
+        rowData.push(saldoKumulatif.toLocaleString()); // Saldo Kumulatif
+        transaksiData.push(rowData);
+    }
+
+    // Menyimpan tabel transaksi dalam PDF
+    doc.autoTable({
+        head: [['Tanggal', 'Keterangan', 'Pemasukan (Rp)', 'Pengeluaran (Rp)', 'Saldo (Rp)']],
+        body: transaksiData,
+        startY: 20
+    });
+
+    // Ambil total pemasukan, pengeluaran, dan saldo akhir dari halaman
+    let totalPemasukan = document.getElementById("totalPemasukan").innerText;
+    let totalPengeluaran = document.getElementById("totalPengeluaran").innerText;
+    let saldoAkhir = document.getElementById("saldoAkhir").innerText;
+
+    // Tampilkan informasi neraca di bagian bawah tabel
+    let neracaData = [
+        ["Total Pemasukan", `Rp ${totalPemasukan}`],
+        ["Total Pengeluaran", `Rp ${totalPengeluaran}`],
+        ["Saldo Akhir", `Rp ${saldoAkhir}`]
+    ];
+
+    doc.autoTable({
+        head: [['Kategori', 'Jumlah']],
+        body: neracaData,
+        startY: doc.autoTable.previous.finalY + 20
+    });
+
+    // Simpan file PDF
+    doc.save("Laporan_Keuangan_Neraca.pdf");
+}
+let indexEdit = -1; // Menyimpan indeks data yang sedang diedit
+
+function editTransaksi(index) {
+    let data = JSON.parse(localStorage.getItem("keuangan")) || [];
+    let transaksi = data[index];
+if (confirm("Apakah Anda yakin ingin mengedit data ini?"))
+    document.getElementById("tanggal").value = transaksi.tanggal;
+    document.getElementById("keterangan").value = transaksi.keterangan;
+    document.getElementById("tipe").value = transaksi.tipe;
+    document.getElementById("jumlah").value = transaksi.jumlah;
+
+    indexEdit = index; // Simpan indeks transaksi yang akan diedit
+}
+
+function updateTransaksi() {
+    if (indexEdit === -1) {
+        alert("Pilih transaksi yang ingin diperbarui!");
+        return;
+    }
+
+    let data = JSON.parse(localStorage.getItem("keuangan")) || [];
+
+    let tanggal = document.getElementById("tanggal").value;
+    let keterangan = document.getElementById("keterangan").value;
+    let tipe = document.getElementById("tipe").value;
+    let jumlah = parseFloat(document.getElementById("jumlah").value) || 0;
+
+    if (!tanggal || !keterangan || jumlah <= 0) {
+        alert("Harap isi semua kolom dengan benar");
+        return;
+    }
+
+    // Perbarui data di indeks yang sedang diedit
+    data[indexEdit] = { tanggal, keterangan, tipe, jumlah };
+
+    // Simpan kembali ke localStorage
+    localStorage.setItem("keuangan", JSON.stringify(data));
+
+    // Reset form dan indeks edit
+    indexEdit = -1;
+    document.getElementById("tanggal").value = "";
+    document.getElementById("keterangan").value = "";
+    document.getElementById("tipe").value = "pengeluaran";
+    document.getElementById("jumlah").value = "";
+
+    loadData(); // Perbarui tampilan tabel
+}
+function hapusTransaksi(index) {
+    let data = JSON.parse(localStorage.getItem("keuangan")) || [];
+
+    if (!confirm("Apakah Anda yakin ingin menghapus transaksi ini?")) return;
+
+    data.splice(index, 1); // Hapus transaksi pada indeks yang dipilih
+
+    localStorage.setItem("keuangan", JSON.stringify(data)); // Simpan kembali ke localStorage
+    loadData(); // Perbarui tabel
+}
+
+
+    </script>
+</script>
+        <footer style="text-align: center; margin-top: 20px; font-size: 10px; color: #555;">
+        © <span id="year"></span> Laporan Keuangan Harian Oleh Bento_Tech. Semua Hak Cipta Dilindungi.
+    </footer>
+
+    <script>
+        document.getElementById("year").textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>
+
+</body>
+</html>
